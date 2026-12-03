@@ -19,15 +19,11 @@ package org.traccar.reports.common;
 import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.tools.generic.DateTool;
 import org.apache.velocity.tools.generic.NumberTool;
-import org.jxls.area.Area;
-import org.jxls.builder.xls.XlsCommentAreaBuilder;
-import org.jxls.common.CellRef;
-import org.jxls.common.Context;
+import org.jxls.builder.JxlsTemplateFillException;
+import org.jxls.builder.KeepTemplateSheet;
 import org.jxls.formula.StandardFormulaProcessor;
-import org.jxls.transform.Transformer;
-import org.jxls.transform.poi.PoiTransformer;
-import org.jxls.util.JxlsHelper;
-import org.jxls.util.TransformerFactory;
+import org.jxls.transform.poi.JxlsPoiTemplateFillerBuilder;
+import org.jxls.transform.poi.PoiUtil;
 import org.traccar.api.security.PermissionsService;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
@@ -194,9 +190,7 @@ public class ReportUtils {
      */
     public void processTemplate(
             InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
-        JxlsHelper.getInstance()
-                .setUseFastFormulaProcessor(false)
-                .processTemplate(templateStream, targetStream, toJxlsContext(data));
+        fillTemplate(templateStream, targetStream, data, KeepTemplateSheet.KEEP);
     }
 
     /**
@@ -213,22 +207,30 @@ public class ReportUtils {
      */
     public void processTemplateWithSheets(
             InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
-        Context context = toJxlsContext(data);
-        Transformer transformer = TransformerFactory.createTransformer(templateStream, targetStream);
-        List<Area> xlsAreas = new XlsCommentAreaBuilder(transformer).build();
-        for (Area xlsArea : xlsAreas) {
-            xlsArea.applyAt(new CellRef(xlsArea.getStartCellRef().getCellName()), context);
-            xlsArea.setFormulaProcessor(new StandardFormulaProcessor());
-            xlsArea.processFormulas();
-        }
-        transformer.deleteSheet(xlsAreas.get(0).getStartCellRef().getSheetName());
-        transformer.write();
+        // DELETE removes the sheet holding the multisheet jx:each, as transformer.deleteSheet(...) did in JXLS 2
+        fillTemplate(templateStream, targetStream, data, KeepTemplateSheet.DELETE);
     }
 
-    private static Context toJxlsContext(Map<String, Object> data) {
-        Context context = PoiTransformer.createInitialContext(); // Includes the default util variable
-        data.forEach(context::putVar);
-        return context;
+    private static void fillTemplate(
+            InputStream templateStream, OutputStream targetStream, Map<String, Object> data,
+            KeepTemplateSheet keepTemplateSheet) throws IOException {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("util", new PoiUtil()); // JXLS 2 added this automatically; templates call util.hyperlink(...)
+        variables.putAll(data);
+        try {
+            JxlsPoiTemplateFillerBuilder.newInstance()
+                    .withTemplate(templateStream)
+                    .withExpressionEvaluatorFactory(new ExpressionEvaluatorFactory())
+                    .withFormulaProcessor(new StandardFormulaProcessor()) // JXLS 2: setUseFastFormulaProcessor(false)
+                    .withRecalculateFormulasBeforeSaving(false) // JXLS 2 did not evaluate formulas before saving
+                    .withKeepTemplateSheet(keepTemplateSheet)
+                    .buildAndFill(variables, () -> targetStream);
+        } catch (JxlsTemplateFillException e) {
+            if (e.getCause() instanceof IOException ioException) {
+                throw ioException; // keep the JXLS 2 contract: I/O failures are reported as IOException
+            }
+            throw e;
+        }
     }
 
     private TripReportItem calculateTrip(
