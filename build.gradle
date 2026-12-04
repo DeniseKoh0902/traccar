@@ -30,9 +30,7 @@ dependencyUpdates {
         [
             it.candidate.group == 'io.netty' && it.candidate.version ==~ /^5\..*/,
             it.candidate.version ==~ /(?i).*(alpha|beta|rc|m\d+|preview|snapshot|ea|dev).*/,
-            it.candidate.group.startsWith('com.fasterxml.jackson.'),
             it.candidate.group == 'org.glassfish.hk2',
-            it.candidate.group == 'org.jxls',
         ].any { it }
     }
 }
@@ -50,7 +48,7 @@ ext {
     jerseyVersion = "4.0.2"
     nettyVersion = "4.2.18.Final"
     protobufVersion = "4.36.2"
-    jxlsVersion = "3.2.0" // version 3 has breaking changes
+    jxlsVersion = "3.2.0"
     junixsocketVersion = "2.11.1"
 }
 
@@ -80,7 +78,8 @@ protobuf {
     }
 }
 
-// override jackson-core CVE (SNYK-JAVA-COMFASTERXMLJACKSONCORE-15907551); remove when Jersey bumps
+// override jackson-core: Jersey 4.0.2 brings 2.21.1, which is vulnerable (SNYK-JAVA-COMFASTERXMLJACKSONCORE-15907551).
+// Re-check with `./gradlew dependencyInsight --dependency jackson-core` on each Jersey upgrade and remove when fixed.
 configurations.configureEach { resolutionStrategy.force "com.fasterxml.jackson.core:jackson-core:2.21.7" }
 
 dependencies {
