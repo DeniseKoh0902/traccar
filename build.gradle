@@ -50,7 +50,7 @@ ext {
     jerseyVersion = "4.0.2"
     nettyVersion = "4.2.18.Final"
     protobufVersion = "4.36.2"
-    jxlsVersion = "2.14.0" // version 3 has breaking changes
+    jxlsVersion = "3.2.0" // version 3 has breaking changes
     junixsocketVersion = "2.11.1"
 }
 
