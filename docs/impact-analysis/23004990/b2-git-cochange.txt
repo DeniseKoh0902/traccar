@@ -1,0 +1,23 @@
+$ files co-changed with Hashing.java / LoginService.java (git log)
+     26 src/main/java/org/traccar/api/security/LoginService.java
+     11 src/main/java/org/traccar/api/resource/SessionResource.java
+      8 src/main/java/org/traccar/api/resource/UserResource.java
+      7 src/main/java/org/traccar/database/OpenIdProvider.java
+      7 src/main/java/org/traccar/config/Keys.java
+      7 src/main/java/org/traccar/api/security/SecurityRequestFilter.java
+      6 src/main/java/org/traccar/helper/Hashing.java
+      6 src/main/java/org/traccar/api/resource/ServerResource.java
+      6 src/main/java/org/traccar/MainModule.java
+      5 src/main/java/org/traccar/web/WebServer.java
+      5 src/main/java/org/traccar/storage/DatabaseStorage.java
+      5 src/main/java/org/traccar/session/ConnectionManager.java
+      5 src/main/java/org/traccar/model/User.java
+      5 src/main/java/org/traccar/handler/events/OverspeedEventHandler.java
+      5 src/main/java/org/traccar/handler/events/MotionEventHandler.java
+
+9b6440136 Enforce line separators
+77b4b1354 Fix imports ordering
+941669e2f Add PBKDF2-SHA256 password hashing
+b015a3c57 Unify empty block styles
+f395e7d51 Fast fail on hashing init
+59416923d Convert project to gradle
