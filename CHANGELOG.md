@@ -12,3 +12,7 @@ One line per merged pull request.
 - #10 Add impact analysis for the JXLS 2 to 3 migration (Yong Yew Sing)
 - #11 Add build and testing steps to README, and add SECURITY.md (Kristern Lim)
 - #13 Wrap JXLS behind ReportUtils (Denise Koh)
+- #14 Add Javadoc to ReportUtils template methods (Kristern Lim)
+- #15 Add smoke tests for multi-sheet Excel templates (Tan Wei Qi)
+- #19 Migrate JXLS from 2.14.0 to 3.2.0 (Lo Jia Keng)
+- #20 Re-enable dependency update checks for JXLS and Jackson (Yong Yew Sing)
