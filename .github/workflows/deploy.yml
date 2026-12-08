@@ -2,6 +2,7 @@ name: Deploy
 on:
   push:
     branches: [ master ]
+  workflow_dispatch:        # lets you re-run a deploy from the Actions tab
 permissions:
   contents: read
   packages: write
@@ -23,4 +24,12 @@ jobs:
         file: docker/Dockerfile.dev
         push: true
         tags: ghcr.io/denisekoh0902/traccar:latest   # GHCR needs lowercase; the owner name has capitals
-    - run: curl -fsS -X POST "${{ secrets.DEPLOY_HOOK_URL }}"
+    - name: Trigger Render deploy
+      env:
+        DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+      run: |
+        if [ -z "$DEPLOY_HOOK_URL" ]; then
+          echo "::warning::DEPLOY_HOOK_URL secret is not set; image pushed but Render was not notified"
+          exit 0
+        fi
+        curl -fsS -X POST "$DEPLOY_HOOK_URL"

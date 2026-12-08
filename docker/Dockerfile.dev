@@ -1,6 +1,6 @@
 FROM node:22-alpine AS web
 WORKDIR /web
-COPY traccar-web/package*.json ./
+COPY traccar-web/package*.json traccar-web/.npmrc ./
 RUN npm ci
 COPY traccar-web/ ./
 RUN npm run build
