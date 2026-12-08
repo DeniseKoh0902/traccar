@@ -2,10 +2,6 @@
 
 **Student:** Tan Wei Qi (23004958)
 
-**Analysis baseline:** [`8f3d57528`](https://github.com/DeniseKoh0902/traccar/commit/8f3d575283943e17b488f4a2696af4fbc3d164cd)
-
-This PR documents the impact analysis only. No production code has been changed.
-
 # Part A: Impact Analysis in the Maintenance Process
 
 ## A1. Describe and classify the CR
