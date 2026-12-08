@@ -1,0 +1,23 @@
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY traccar-web/package*.json ./
+RUN npm ci
+COPY traccar-web/ ./
+RUN npm run build
+
+FROM eclipse-temurin:21-jdk AS server
+WORKDIR /src
+COPY . .
+RUN chmod +x gradlew && ./gradlew assemble --no-daemon
+
+FROM eclipse-temurin:21-jre
+WORKDIR /opt/traccar
+COPY --from=server /src/target/tracker-server.jar ./
+COPY --from=server /src/target/lib ./lib
+COPY --from=server /src/schema ./schema
+COPY --from=server /src/templates ./templates
+COPY --from=server /src/setup/traccar.xml ./conf/traccar.xml
+COPY --from=web /web/build ./web
+RUN mkdir -p logs data
+EXPOSE 8082
+CMD ["java", "-jar", "tracker-server.jar", "conf/traccar.xml"]
