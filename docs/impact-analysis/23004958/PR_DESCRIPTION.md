@@ -24,6 +24,8 @@ This PR documents the impact analysis only. No production code has been changed.
 - `/api/positions` — Historical positions.
 - `/api/reports/trips` — Fast trip reports.
 - `/api/reports/stops` — Fast stop reports.
+  
+Pagination is limited to fast reports based on the [maintainer's discussion in Issue #5871](https://github.com/traccar/traccar/issues/5871#issuecomment-6908025295). Slow reports, latest-position retrieval, retrieval by position IDs and existing exports will retain their current behaviour.
 
 **Classification: Corrective Maintenance (ISO/IEC 14764).**
 
@@ -250,10 +252,10 @@ Supporting data and configuration components are included for regression testing
 - C21 and C22 are supporting data and configuration dependencies.
 - The design extends existing method signatures. Unaffected callers keep their limits and use offset 0.
 - Historical position queries with a nonzero offset need a positive effective limit because `DatabaseStorage` ignores offset when limit is zero. Respect `report.maxPositions` when enabled and preserve requests without pagination. Unrestricted offset-only queries may require changes to C13.
-- Fast report pagination must preserve complete event pairs, access restrictions and report calculations.
+- Fast report pagination should operate on complete trip or stop records across accessible devices, rather than individual movement events.
 - Define stable ordering (including timestamp ties) and geofence filtering before implementation. Currently, positions are ordered by `fixTime` and filtered by geofence after the storage query. A secondary sort key or filtering before pagination may require storage changes.
 
-The CIS contains 29 entries (S1–S7 and C1–C22), with some related methods or classes grouped together.
+The CIS contains 29 entries (S1–S7 and C1–C22), with some related methods or classes grouped together. Ripple levels for supporting data and configuration dependencies indicate their distance from the SIS during impact investigation, rather than confirmed downstream change propagation.
 
 ### Ripple effect graph
 
