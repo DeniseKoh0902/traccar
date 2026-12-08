@@ -2,19 +2,15 @@
 
 **Student:** Tan Wei Qi (23004958)
 
-**Issue:** [traccar/traccar#5871](https://github.com/traccar/traccar/issues/5871)
-
-**Repository:** [DeniseKoh0902/traccar](https://github.com/DeniseKoh0902/traccar)
-
 **Analysis baseline:** [`8f3d57528`](https://github.com/DeniseKoh0902/traccar/commit/8f3d575283943e17b488f4a2696af4fbc3d164cd)
 
-This pull request presents the impact analysis of the proposed pagination CR. No production code has been modified.
+This PR documents the impact analysis only. No production code has been changed.
 
 # Part A: Impact Analysis in the Maintenance Process
 
 ## A1. Describe and classify the CR
 
-**CR:** At the analysis baseline, the historical positions, trips and stops API endpoints do not declare `limit` and `offset` query parameters. This CR introduces pagination support for historical positions and fast trip and stop reports.
+**CR:** At the baseline, the historical positions, trips and stops endpoints do not declare `limit` or `offset`. This CR adds pagination for historical positions and fast trip and stop reports.
 
 **Issue:** [Traccar Issue #5871](https://github.com/traccar/traccar/issues/5871).
 
@@ -29,11 +25,9 @@ This pull request presents the impact analysis of the proposed pagination CR. No
 - `/api/reports/trips` — Fast trip reports.
 - `/api/reports/stops` — Fast stop reports.
 
-For this CR, pagination support is limited to the specified retrieval paths. Slow reports, retrieval by position IDs, latest-position retrieval and existing exports will retain their current behaviour. The [maintainer’s discussion in Issue #5871](https://github.com/traccar/traccar/issues/5871#issuecomment-6908025295) supports limiting report pagination to the fast path. Although upstream PR #6126 subsequently addressed position pagination, this analysis concerns the earlier baseline `8f3d57528`.
-
 **Classification: Corrective Maintenance (ISO/IEC 14764).**
 
-Clients supplying `limit` and `offset` to the affected endpoints receive results without the requested pagination. This CR is classified as corrective because it addresses the reported unexpected behaviour. Since these parameters were not documented for the affected endpoints at the baseline, the proposed fix also extends the API’s supported behaviour.
+The CR addresses the reported behaviour where clients receive results without the requested pagination. As these parameters were not documented at the baseline, the fix also extends the supported API behaviour.
 
 ## A2. Position impact analysis in the maintenance process
 
@@ -43,111 +37,107 @@ Clients supplying `limit` and `offset` to the affected endpoints receive results
 
 **Input:**
 
-- The identified and classified CR (Issue #5871).
-- Existing source code, API documentation (`openapi.yaml`), configuration settings and Git history.
-- Existing retrieval and pagination behaviour of the positions, trips and stops endpoints.
+- The classified CR (Issue #5871).
+- Source code, API documentation (`openapi.yaml`), configuration and Git history.
+- Current retrieval and pagination behaviour of the affected endpoints.
 
 **Decision supported:**
 
-- Whether to approve the CR based on its estimated effort, impact and risk.
+- Whether to approve the CR based on effort, impact and risk.
 - Which components require modification or regression testing.
-- How to reuse existing storage pagination support for historical positions and introduce pagination for event-based fast trip and stop reports.
+- How to reuse storage pagination for positions and add event-based fast report pagination.
 
 ## A3. Define the impact sets
 
-| Impact Set                           | Definition                                                                      | For this CR                                                                                                                      |
-| ------------------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **SIS – Starting Impact Set**        | Components initially expected to be impacted by the CR.                         | PositionResource, PositionUtil, ReportResource, TripsReportProvider, StopsReportProvider, ReportUtils and openapi.yaml (see B1). |
-| **CIS – Candidate Impact Set**       | Components estimated to be impacted through impact analysis, including the SIS. | All components identified in B3, including report providers, export providers, storage components and CacheManager.              |
-| **AIS – Actual Impact Set**          | Components actually changed during CR implementation.                           | Not yet confirmed. Expected to include the SIS and dependent components requiring modification.                                  |
-| **FPIS – False Positive Impact Set** | Components predicted to be impacted but not actually impacted by the CR.        | Likely examples are AsyncSocket and DevicesReportProvider, which use an unaffected method in PositionUtil.                       |
-| **DIS – Discovered Impact Set**      | Components outside the CIS discovered to be impacted during implementation.     | Possible additional database indexing or schema migration changes required for pagination performance (see B4).                  |
+| Impact Set                           | Definition                                                                  | For this CR                                                                                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **SIS – Starting Impact Set**        | Components initially identified as affected by the CR.                      | PositionResource, PositionUtil, ReportResource, TripsReportProvider, StopsReportProvider, ReportUtils and openapi.yaml (see B1). |
+| **CIS – Candidate Impact Set**       | Components predicted to be affected, including the SIS.                     | All entries in B3, including report/export providers, storage and CacheManager.                                                  |
+| **AIS – Actual Impact Set**          | Components actually changed during CR implementation.                       | Not yet confirmed; expected to include the SIS and affected dependencies.                                                        |
+| **FPIS – False Positive Impact Set** | Components predicted to be impacted but not actually impacted by the CR.    | Likely: AsyncSocket and DevicesReportProvider, which use an unaffected PositionUtil method.                                      |
+| **DIS – Discovered Impact Set**      | Components outside the CIS discovered to be impacted during implementation. | Possible database indexing or migration changes (see B4).                                                                        |
 
-The AIS, FPIS and DIS remain unconfirmed because the CR has not been implemented.
+AIS, FPIS and DIS remain unconfirmed until implementation.
 
 ## A4. Traceability vs dependency analysis
 
-**Traceability analysis** examines relationships between software artefacts throughout the software life cycle.
+**Traceability analysis** examines links between software artefacts across the life cycle.
 
-- **Horizontal traceability:** Links different types of artefacts, such as Issue #5871, API documentation (`openapi.yaml`), source code and test cases.
-- **Vertical traceability:** Links artefacts within the same model, such as API resources, report providers and storage components within the source code.
+- **Horizontal traceability:** Links different artefacts, such as Issue #5871, `openapi.yaml`, source code and tests.
+- **Vertical traceability:** Links artefacts within the same model, such as API resources, report providers and storage components.
 
-**Dependency analysis** examines how software components depend on one another through method calls, shared data, inheritance and configuration. For example, `PositionResource.getJson()` calls `PositionUtil.getPositionsStream()`, which uses `Order` to specify the query limit.
+**Dependency analysis** examines method calls, shared data, inheritance and configuration. For example, `PositionResource.getJson()` calls `PositionUtil.getPositionsStream()`, which uses `Order` to specify the query limit.
 
 **Selected approach: Dependency analysis.**
 
-No formal traceability matrix for pagination was identified in the analysed repository. Although Issue #5871 and `openapi.yaml` help identify the affected API endpoints, they do not fully describe the underlying implementation dependencies.
-
-Therefore, dependency analysis is the main approach for identifying components affected by the pagination CR.
+I mainly rely on dependency analysis because the repository has limited formal requirements and design documentation, with no identified traceability matrix for pagination. Although Issue #5871 and openapi.yaml help identify the affected API endpoints, they do not fully describe the underlying dependencies.
+Therefore, analysing the source code, method calls, data dependencies and Git history provides more direct evidence for identifying the components affected by the pagination change.
 
 # Part B: Performing the Impact Analysis
 
 ## B1. Identify the Starting Impact Set (SIS)
 
-The SIS was identified by reviewing Issue #5871, searching for the affected API endpoints and tracing their implementation in the source code.
+The SIS was identified from Issue #5871, API endpoint searches and source-code tracing.
 
 All file paths are relative to the repository root. Line numbers refer to commit `8f3d57528`.
 
-| ID  | Component                                                 | File path                                                                     | Expected change                                                                                                                    | How found                                             |
-| --- | --------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| S1  | PositionResource.getJson()                                | `src/main/java/org/traccar/api/resource/PositionResource.java:73–106`         | Accept and validate limit and offset for historical positions while preserving report.maxPositions and existing permission checks. | Keyword search for @Path("positions").                |
-| S2  | PositionUtil.getPositionsStream()                         | `src/main/java/org/traccar/helper/model/PositionUtil.java:63–71`              | Add an offset parameter and pass both pagination values to Order.                                                                  | Traced the method call from S1.                       |
-| S3  | ReportResource.getTrips() and getStops()                  | `src/main/java/org/traccar/api/resource/ReportResource.java:276–286, 316–326` | Accept, validate and pass pagination parameters to the respective report providers.                                                | Keyword search for @Path("trips") and @Path("stops"). |
-| S4  | TripsReportProvider.getObjects()                          | `src/main/java/org/traccar/reports/TripsReportProvider.java:58–68`            | Support pagination of combined fast trip records across selected accessible devices.                                               | Traced the method call from getTrips().               |
-| S5  | StopsReportProvider.getObjects()                          | `src/main/java/org/traccar/reports/StopsReportProvider.java:58–68`            | Support pagination of combined fast stop records across selected accessible devices.                                               | Traced the method call from getStops().               |
-| S6  | ReportUtils.detectTripsAndStops() and fastTripsAndStops() | `src/main/java/org/traccar/reports/common/ReportUtils.java:345–354, 473–527`  | Support fast report pagination while preserving complete movement-event pairing and existing slow report behaviour.                | Traced calls from S4 and S5 and reviewed Issue #5871. |
-| S7  | API documentation                                         | `openapi.yaml:1137, 2799, 2916`                                               | Document pagination parameters, defaults, validation rules and supported retrieval paths.                                          | Reviewed the API specification.                       |
+| ID  | Component                                                 | File path                                                                     | Expected change                                                                                   | How found                                             |
+| --- | --------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| S1  | PositionResource.getJson()                                | `src/main/java/org/traccar/api/resource/PositionResource.java:73–106`         | Validate limit and offset for historical positions; preserve report.maxPositions and permissions. | Keyword search for @Path("positions").                |
+| S2  | PositionUtil.getPositionsStream()                         | `src/main/java/org/traccar/helper/model/PositionUtil.java:63–71`              | Add offset and pass both pagination values to Order.                                              | Traced the method call from S1.                       |
+| S3  | ReportResource.getTrips() and getStops()                  | `src/main/java/org/traccar/api/resource/ReportResource.java:276–286, 316–326` | Validate and pass pagination parameters to the report providers.                                  | Keyword search for @Path("trips") and @Path("stops"). |
+| S4  | TripsReportProvider.getObjects()                          | `src/main/java/org/traccar/reports/TripsReportProvider.java:58–68`            | Paginate combined fast trip records across accessible devices.                                    | Traced the method call from getTrips().               |
+| S5  | StopsReportProvider.getObjects()                          | `src/main/java/org/traccar/reports/StopsReportProvider.java:58–68`            | Paginate combined fast stop records across accessible devices.                                    | Traced the method call from getStops().               |
+| S6  | ReportUtils.detectTripsAndStops() and fastTripsAndStops() | `src/main/java/org/traccar/reports/common/ReportUtils.java:345–354, 473–527`  | Paginate fast reports without breaking movement-event pairing or slow report behaviour.           | Traced calls from S4 and S5 and reviewed Issue #5871. |
+| S7  | API documentation                                         | `openapi.yaml:1137, 2799, 2916`                                               | Document parameters, defaults, validation and supported paths.                                    | Reviewed the API specification.                       |
 
 **API specification:** [openapi.yaml at 8f3d57528](https://github.com/DeniseKoh0902/traccar/blob/8f3d57528/openapi.yaml).
 
-The proposed design extends existing method signatures to support pagination. For fast reports, page boundaries must correspond to valid trip or stop records, not arbitrary movement-event boundaries. The proposed pagination contract applies across combined results from accessible devices, rather than independently to each device. The implementation must preserve event pairing, boundary positions and report calculations; it should not assume that slicing a fully calculated collection improves server-side performance.
-
-`Order` and `DatabaseStorage` are excluded from the SIS because their existing pagination support can be reused under the positive-limit assumption stated in B3. Both are included in the CIS for regression testing.
+`Order` and `DatabaseStorage` already support pagination under the positive-limit assumption in B3, so they are included in the CIS for retesting rather than the SIS. No schema changes are currently expected.
 
 ## B2. Dependency analysis with tools
 
-Static analysis, text search, Git history and AI-assisted analysis were used to identify potential dependencies and ripple effects of the pagination CR.
+Four tools were used to identify and cross-check potential dependencies.
 
 ### Tool 1: VS Code Find All References and Call Hierarchy (Static Analysis)
 
 **Figure 1 — References to getPositionsStream()**
 
 ![Figure 1 — References to getPositionsStream()](./01-getPositionsStream.png)
-Find All References identifies 12 results across nine files, including one declaration and 11 calls. The method is shared by historical position retrieval, report generation and export providers. Extending its signature requires updating the existing callers.
+
+The search found 12 references in nine files (one declaration and 11 calls). Historical positions, reports and exports share this method, so its callers must be updated if the signature changes.
 
 **Figure 2 — References to detectTripsAndStops()**
 
 ![Figure 2 — References to detectTripsAndStops()](./02-detectTripsAndStops.png)
 
-The search identifies six results across four files, including one declaration and five call sites in the trips and stops report providers and ExcelExportTest. These dependencies must be considered when introducing fast report pagination while preserving existing Excel export behaviour.
+The search found six references in four files (one declaration and five calls), covering the trip/stop providers and `ExcelExportTest`. These callers must be considered to preserve Excel export behaviour.
 
 **Figure 3 — References to PositionUtil**
 
 ![Figure 3 — References to PositionUtil](./03-PositionUtil.png)
 
-The class-level search identifies 35 results across 13 files. However, not all references indicate dependencies on the affected method. AsyncSocket (C19) and DevicesReportProvider (C20) call `getLatestPositions()` rather than `getPositionsStream()`. Therefore, they are likely false positives.
+The class-level search found 35 references in 13 files. `AsyncSocket` (C19) and `DevicesReportProvider` (C20) use `getLatestPositions()`, not the affected method, making them likely false positives.
 
 **Figure 4 — Call Hierarchy of getPositionsStream()**
+
 ![Figure 4 — Call Hierarchy](./04-getPositionsStream-call-hierarchy.png)
 
-The Call Hierarchy identifies 10 direct calling methods. Expanding `getPositionsStreamWithExtra()` reveals an indirect dependency on `CacheManager.addDevice()`.
+The Call Hierarchy shows 10 direct calling methods. Expanding `getPositionsStreamWithExtra()` reveals `CacheManager.addDevice()` as an indirect dependency.
 
-**Impact path:** getPositionsStream() (S2) → getPositionsStreamWithExtra() (C1) → CacheManager.addDevice() (C15).
+**Impact path:** `getPositionsStream()` (S2) → `getPositionsStreamWithExtra()` (C1) → `CacheManager.addDevice()` (C15).
 
-This identifies a Level 2 impact that requires regression testing of cache initialisation.
-
-Find All References counts individual call sites, whereas Call Hierarchy groups calls by their calling methods. A single method may contain multiple calls to the same method.
-
-Figure 4 annotations were updated to match the final CIS numbering. The original IDE output remains unchanged.
+This Level 2 dependency requires cache initialisation tests. _(Annotations match the CIS; the original IDE output is unchanged.)_
 
 ### Tool 2: VS Code Text Search (Data and Configuration Dependency)
 
 **Figure 5 — Search for Pagination Query Parameters**
 
 ![Figure 5 — Pagination Query Parameters](./05-queryparam-search.png)
-The regular expression `QueryParam\("(limit|offset)"\)` identifies eight results across four Java files. Neither PositionResource nor ReportResource appears in the results. Source inspection confirms that the affected endpoints do not declare these pagination parameters.
 
-Further source code inspection identifies the following dependencies:
+The search `QueryParam\("(limit|offset)"\)` found eight matches in four Java files. Neither `PositionResource` nor `ReportResource` appears. Source inspection confirms that the affected endpoints lack these parameters.
+
+Source inspection also identified these dependencies:
 
 | Component                              | Finding                                                                                                          |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -159,7 +149,7 @@ Further source code inspection identifies the following dependencies:
 | MemoryStorage.getObjectsStream() (C14) | Applies positive offsets and limits independently.                                                               |
 | openapi.yaml (S7)                      | Does not document pagination parameters for the three affected endpoints.                                        |
 
-These findings identify existing pagination support that can be reused and storage and configuration behaviour that requires regression testing.
+Existing pagination support can be reused, but storage and configuration behaviour must be retested.
 
 ### Tool 3: Git History (Co-change Analysis)
 
@@ -171,7 +161,7 @@ These findings identify existing pagination support that can be reused and stora
 
 Commit [`db5bb1ce1`](https://github.com/DeniseKoh0902/traccar/commit/db5bb1ce1277717b53849710cfd82d16f51520cf), titled "Limit number of positions in reports", modified 12 files with 52 insertions and 20 deletions. The affected files include position utilities, report providers, export providers, configuration and tests.
 
-This provides historical evidence of potential ripple effects when extending position pagination.
+This shows which areas may be affected when extending pagination.
 
 **Figure 7 — Git History of PositionUtil**
 
@@ -179,7 +169,7 @@ This provides historical evidence of potential ripple effects when extending pos
 
 **Command:** `git --no-pager log --oneline 8f3d57528 -- src/main/java/org/traccar/helper/model/PositionUtil.java`
 
-The history identifies commit `db5bb1ce1`, which introduced the position limit functionality. This provides a relevant precedent for introducing offset support.
+Commit `db5bb1ce1` introduced the position limit and provides a reference for adding offset support.
 
 **Figure 8 — Git History of ReportUtils**
 
@@ -187,35 +177,17 @@ The history identifies commit `db5bb1ce1`, which introduced the position limit f
 
 **Command:** `git --no-pager log --oneline 8f3d57528 -- src/main/java/org/traccar/reports/common/ReportUtils.java`
 
-The history identifies commit [`81b3df465`](https://github.com/DeniseKoh0902/traccar/commit/81b3df465cefa6a6aa25334d79c7a2509dfb26d0), titled "Add fast trips and stops", which introduced fast report functionality.
+Commit [`81b3df465`](https://github.com/DeniseKoh0902/traccar/commit/81b3df465cefa6a6aa25334d79c7a2509dfb26d0), titled "Add fast trips and stops", introduced fast report processing.
 
-Historical co-change findings were cross-checked against static analysis and the source code. Historical co-changes alone do not confirm current dependencies.
+Co-change findings were checked against static analysis and source code. History alone does not confirm current dependencies.
 
 ### Tool 4: AI Coding Assistant (ChatGPT)
 
-ChatGPT was used to clarify technical findings, cross-check dependencies and generate the ripple effect graph.
+ChatGPT helped clarify findings, check dependencies and generate the ripple graph.
 
 **Figure 9 — AI-Assisted Impact Analysis Prompt**
 
 ![Figure 9 — AI-Assisted Impact Analysis Prompt](./09-ai-prompt.png)
-
-**Prompt used:**
-
-I am performing impact analysis for Traccar Issue #5871: Fix pagination for reports and positions when limit and offset are ignored.
-
-Based on the source code and my existing dependency analysis:
-
-1. Clarify how limit and offset are currently handled in position retrieval and fast trip and stop reports.
-2. Verify the identified SIS, CIS, dependency relationships and ripple levels.
-3. Confirm which components require modification or regression testing.
-4. Identify likely false positives and possible missing impacts.
-5. Generate a ripple effect graph based on the verified SIS and CIS, with clearly labelled dependency relationships and ripple levels.
-
-Ensure the findings are supported by the repository source code and existing analysis evidence.
-
-Repository: https://github.com/DeniseKoh0902/traccar.git
-
-Analysis baseline: 8f3d57528.
 
 **Purpose:**
 
@@ -224,7 +196,7 @@ Analysis baseline: 8f3d57528.
 - Identify potential false positives and missing impacts.
 - Generate the ripple effect graph.
 
-AI findings were cross-checked against the source code and other tool outputs. Components identified through AI-assisted analysis are marked **(AI)** in the CIS table.
+AI findings were checked against the source code and other tool outputs. AI-identified components are marked **(AI)** in the CIS.
 
 **Verified AI findings:**
 
@@ -232,58 +204,56 @@ AI findings were cross-checked against the source code and other tool outputs. C
 - `MemoryStorage` applies positive offsets and limits independently (`MemoryStorage.java:70–74`).
 - Fast trip and stop processing retrieves movement events from `tc_events` and constructs report records using movement-event pairing and boundary positions (`ReportUtils.java:473–527`).
 
-These findings were verified against the source code before being included in the analysis.
-
 ## B3. Candidate Impact Set (CIS) with ripple levels
 
-The CIS was derived from the SIS using static analysis, text search, Git history and AI-assisted analysis. Identified dependencies were cross-checked against the source code.
+The CIS combines findings from the four tools, checked against the source code.
 
 **Ripple levels:**
 
 - **Level 0:** Components in the SIS.
-- **Level 1:** Components directly dependent on or directly associated with the SIS through relevant call, data or configuration relationships.
-- **Level 2:** Components indirectly associated with the SIS through Level 1 components.
+- **Level 1:** Direct dependencies or supporting call, data and configuration relationships with the SIS.
+- **Level 2:** Indirect dependencies through Level 1 components.
 
-Supporting data and configuration dependencies are included for regression testing, even when they do not directly call the affected methods.
+Supporting data and configuration components are included for regression testing, even without direct method calls.
 
-| ID    | Component                                                                      | Dependency type              | Level | How found                               | Required action                                                                                                |
-| ----- | ------------------------------------------------------------------------------ | ---------------------------- | ----- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| S1–S7 | All SIS components (B1)                                                        | Starting set                 | 0     | CR and source inspection                | **Modify:** Implement and document pagination.                                                                 |
-| C1    | PositionUtil.getPositionsStreamWithExtra()                                     | Call                         | 1     | Find All References, Call Hierarchy     | **Modify:** Pass offset 0 to preserve existing behaviour.                                                      |
-| C2    | RouteReportProvider.getObjects() and getExcel()                                | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Retain the existing limit and pass offset 0.                                                       |
-| C3    | CsvExportProvider                                                              | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Retain the existing limit and pass offset 0 to preserve CSV export behaviour.                      |
-| C4    | GpxExportProvider                                                              | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Retain the existing limit and pass offset 0 to preserve GPX export behaviour.                      |
-| C5    | KmlExportProvider                                                              | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Retain the existing limit and pass offset 0 to preserve KML export behaviour.                      |
-| C6    | SummaryReportProvider                                                          | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Retain the existing limit and pass offset 0.                                                       |
-| C7    | CombinedReportProvider                                                         | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Retain the existing limit and pass offset 0.                                                       |
-| C8    | ReportUtils.slowTripsAndStops()                                                | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Pass offset 0 and preserve slow report behaviour.                                                  |
-| C9    | TripsReportProvider.getExcel() and StopsReportProvider.getExcel()              | Call                         | 1     | Find All References                     | **Modify:** Update calls to preserve existing unpaginated Excel exports.                                       |
-| C10   | ExcelExportTest                                                                | Call                         | 1     | Find All References                     | **Modify:** Update the affected detectTripsAndStops() test stub.                                               |
-| C11   | ReportUtilsTest                                                                | Call                         | 2     | Source inspection                       | **Modify:** Retain existing slow report tests and add fast report pagination tests.                            |
-| C12   | Order                                                                          | Data                         | 1     | Text Search, source inspection          | **Retest only:** Verify existing limit and offset handling.                                                    |
-| C13   | DatabaseStorage                                                                | Data                         | 2     | Text Search, source inspection          | **Retest only:** Verify SQL pagination under the positive-limit assumption.                                    |
-| C14   | MemoryStorage                                                                  | Data                         | 2     | Text Search, source inspection          | **Retest only:** Verify offset and limit handling and consistency with DatabaseStorage for supported requests. |
-| C15   | CacheManager.addDevice()                                                       | Call                         | 2     | Call Hierarchy                          | **Retest only:** Verify cache initialisation through getPositionsStreamWithExtra().                            |
-| C16   | ReportResource (existing route, summary, combined and trip/stop Excel methods) | Call                         | 2     | Source inspection                       | **Retest only:** Verify existing report and Excel endpoint behaviour.                                          |
-| C17   | PositionResource (CSV, GPX and KML export methods)                             | Call                         | 2     | Source inspection                       | **Retest only:** Verify existing export endpoint behaviour.                                                    |
-| C18   | GpxExportProviderTest, KmlExportProviderTest                                   | Call, co-change              | 2     | Git History, source inspection          | **Retest only:** Verify existing GPX and KML export results.                                                   |
-| C19   | AsyncSocket                                                                    | Call (class-level reference) | 1\*   | Find All References                     | **Retest only (likely FPIS):** Calls an unaffected method.                                                     |
-| C20   | DevicesReportProvider                                                          | Call (class-level reference) | 1\*   | Find All References                     | **Retest only (likely FPIS):** Calls an unaffected method.                                                     |
-| C21   | tc_events (AI)                                                                 | Data                         | 1     | AI-assisted analysis, source inspection | **Retest only:** Verify movement-event retrieval and pairing.                                                  |
-| C22   | Keys.REPORT_MAX_POSITIONS; Keys.REPORT_FAST_THRESHOLD                          | Configuration                | 1     | Text Search, Git History                | **Retest only:** Verify existing position limit and report processing configuration.                           |
+| ID    | Component                                                                      | Dependency type              | Level | How found                               | Required action                                                                            |
+| ----- | ------------------------------------------------------------------------------ | ---------------------------- | ----- | --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| S1–S7 | All SIS components (B1)                                                        | Starting set                 | 0     | CR and source inspection                | **Modify:** Implement and document pagination.                                             |
+| C1    | PositionUtil.getPositionsStreamWithExtra()                                     | Call                         | 1     | Find All References, Call Hierarchy     | **Modify:** Pass offset 0 to preserve existing behaviour.                                  |
+| C2    | RouteReportProvider.getObjects() and getExcel()                                | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Keep the limit and pass offset 0.                                              |
+| C3    | CsvExportProvider                                                              | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Keep the limit and pass offset 0 for CSV exports.                              |
+| C4    | GpxExportProvider                                                              | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Keep the limit and pass offset 0 for GPX exports.                              |
+| C5    | KmlExportProvider                                                              | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Keep the limit and pass offset 0 for KML exports.                              |
+| C6    | SummaryReportProvider                                                          | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Keep the limit and pass offset 0.                                              |
+| C7    | CombinedReportProvider                                                         | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Keep the limit and pass offset 0.                                              |
+| C8    | ReportUtils.slowTripsAndStops()                                                | Call, co-change              | 1     | Find All References, Git History        | **Modify:** Pass offset 0 and preserve slow report behaviour.                              |
+| C9    | TripsReportProvider.getExcel() and StopsReportProvider.getExcel()              | Call                         | 1     | Find All References                     | **Modify:** Update calls; keep Excel exports unpaginated.                                  |
+| C10   | ExcelExportTest                                                                | Call                         | 1     | Find All References                     | **Modify:** Update the affected detectTripsAndStops() test stub.                           |
+| C11   | ReportUtilsTest                                                                | Call                         | 2     | Source inspection                       | **Modify:** Retain existing slow report tests and add fast report pagination tests.        |
+| C12   | Order                                                                          | Data                         | 1     | Text Search, source inspection          | **Retest only:** Verify existing limit and offset handling.                                |
+| C13   | DatabaseStorage                                                                | Data                         | 2     | Text Search, source inspection          | **Retest only:** Verify SQL pagination under the positive-limit assumption.                |
+| C14   | MemoryStorage                                                                  | Data                         | 2     | Text Search, source inspection          | **Retest only:** Check pagination consistency with DatabaseStorage for supported requests. |
+| C15   | CacheManager.addDevice()                                                       | Call                         | 2     | Call Hierarchy                          | **Retest only:** Verify cache initialisation through getPositionsStreamWithExtra().        |
+| C16   | ReportResource (existing route, summary, combined and trip/stop Excel methods) | Call                         | 2     | Source inspection                       | **Retest only:** Verify existing report and Excel endpoint behaviour.                      |
+| C17   | PositionResource (CSV, GPX and KML export methods)                             | Call                         | 2     | Source inspection                       | **Retest only:** Verify existing export endpoint behaviour.                                |
+| C18   | GpxExportProviderTest, KmlExportProviderTest                                   | Call, co-change              | 2     | Git History, source inspection          | **Retest only:** Verify existing GPX and KML export results.                               |
+| C19   | AsyncSocket                                                                    | Call (class-level reference) | 1\*   | Find All References                     | **Retest only (likely FPIS):** Calls an unaffected method.                                 |
+| C20   | DevicesReportProvider                                                          | Call (class-level reference) | 1\*   | Find All References                     | **Retest only (likely FPIS):** Calls an unaffected method.                                 |
+| C21   | tc_events (AI)                                                                 | Data                         | 1     | AI-assisted analysis, source inspection | **Retest only:** Verify movement-event retrieval and pairing.                              |
+| C22   | Keys.REPORT_MAX_POSITIONS; Keys.REPORT_FAST_THRESHOLD                          | Configuration                | 1     | Text Search, Git History                | **Retest only:** Check position limits and report configuration.                           |
 
 **Analysis notes:**
 
-- Level 1\* represents class-level screening rather than a confirmed dependency on the affected method.
-- C11 is classified as Level 2 through existing calls to C8, `slowTripsAndStops()` (`ReportUtilsTest.java:195, 226, 267, 300`). New fast pagination tests are proposed changes, not existing dependencies.
-- C12–C14 represent supporting data dependencies through the Order object and its consumption by the storage implementations.
-- C21 and C22 represent supporting data and configuration dependencies, respectively.
-- The proposed actions assume existing method signatures are extended. Unaffected callers retain their existing limit values and use offset 0.
-- For database-backed historical position retrieval, a nonzero offset must be accompanied by a positive effective limit because DatabaseStorage ignores the offset when the limit is zero. The effective limit must respect report.maxPositions when enabled; requests without pagination must preserve existing behaviour. If unrestricted offset-only queries are required, C13 may also require modification.
-- Report pagination must preserve complete movement-event pairing, device access restrictions and existing report calculations.
-- Define deterministic ordering, including how records with identical timestamps are ordered, and the position of geofence filtering relative to pagination before implementation. At the baseline, historical positions are ordered by fixTime and geofence filtering occurs after the storage query. Additional storage changes may be needed if the chosen contract requires a secondary ordering key or filtering before pagination.
+- Level 1\* indicates class-level screening, not a confirmed affected-method dependency.
+- C11 is Level 2 through C8 (`ReportUtilsTest.java:195, 226, 267, 300`). Fast pagination tests are proposed, not existing dependencies.
+- C12–C14 are supporting data dependencies through `Order` and the storage implementations.
+- C21 and C22 are supporting data and configuration dependencies.
+- The design extends existing method signatures. Unaffected callers keep their limits and use offset 0.
+- Historical position queries with a nonzero offset need a positive effective limit because `DatabaseStorage` ignores offset when limit is zero. Respect `report.maxPositions` when enabled and preserve requests without pagination. Unrestricted offset-only queries may require changes to C13.
+- Fast report pagination must preserve complete event pairs, access restrictions and report calculations.
+- Define stable ordering (including timestamp ties) and geofence filtering before implementation. Currently, positions are ordered by `fixTime` and filtered by geofence after the storage query. A secondary sort key or filtering before pagination may require storage changes.
 
-The CIS contains 29 analysis entries, including S1–S7 and C1–C22. Some entries group related methods or classes.
+The CIS contains 29 entries (S1–S7 and C1–C22), with some related methods or classes grouped together.
 
 ### Ripple effect graph
 
@@ -291,11 +261,7 @@ The CIS contains 29 analysis entries, including S1–S7 and C1–C22. Some entri
 
 ![Figure 10 — Ripple Effect Graph](./10-ripple-graph.png)
 
-The graph illustrates potential impact propagation from the SIS (Level 0) to direct (Level 1) and indirect (Level 2) components. Colours distinguish components requiring modification, regression testing and likely false positives.
-
-The graph was generated with AI assistance based on the verified CIS.
-
-Arrows represent the direction of impact investigation rather than the actual direction of method invocation. Data and configuration arrows identify supporting dependencies. Dashed grey arrows represent class-level screening rather than confirmed method dependencies.
+The AI-assisted graph shows impacts from Level 0 to Levels 1 and 2. Colours distinguish modifications, retests and likely false positives. Arrows show the direction of impact analysis, not method calls. Data/configuration arrows show supporting dependencies; dashed grey arrows indicate class-level screening.
 
 ## B4. Check the estimate
 
@@ -309,7 +275,7 @@ Arrows represent the direction of impact investigation rather than the actual di
 | 1 (C1)  | PositionUtil.getPositionsStreamWithExtra() | Calls getPositionsStream() with limit 0 to retrieve positions within the specified time range (PositionUtil.java:59). **Modify:** Pass offset 0 while retaining the existing limit to preserve current behaviour. |
 | 2 (C15) | CacheManager.addDevice()                   | Calls getPositionsStreamWithExtra() during cache initialisation when REPORT_TRIP_NEW_LOGIC is enabled (CacheManager.java:150–156). **Retest only:** Verify cache initialisation and existing position retrieval.  |
 
-This trace confirms an indirect dependency between `PositionUtil.getPositionsStream()` and `CacheManager.addDevice()`. Although CacheManager does not require direct modification under the proposed design, regression testing is necessary to ensure cache initialisation remains unaffected.
+The trace confirms the indirect dependency on `CacheManager.addDevice()`. It needs regression testing, not direct modification, under the proposed design.
 
 ### Likely false positives (FPIS)
 
@@ -318,23 +284,17 @@ This trace confirms an indirect dependency between `PositionUtil.getPositionsStr
 | C19 | AsyncSocket           | Calls getLatestPositions() when a WebSocket connection opens (AsyncSocket.java:69).              |
 | C20 | DevicesReportProvider | Calls getLatestPositions() to retrieve current device positions (DevicesReportProvider.java:57). |
 
-Both components were identified through class-level references to PositionUtil. Neither calls the affected `getPositionsStream()` method.
-
-As `getLatestPositions()` is outside the proposed change scope, both components are considered likely false positives. Precautionary regression testing is proposed, but no modification is expected.
+Both were found through class-level references to `PositionUtil`, but neither calls `getPositionsStream()`. Since `getLatestPositions()` is outside the scope, only precautionary testing is proposed.
 
 ### Possible discovered impact (DIS)
 
 **Database indexing and schema migrations** (`schema/changelog-6.8.0.xml:10–44`).
 
-The existing migration conditionally converts `tc_positions` and `tc_events` into TimescaleDB hypertables when PostgreSQL and the TimescaleDB extension are available. It also creates additional indexes.
+For PostgreSQL with TimescaleDB available, this migration converts `tc_positions` and `tc_events` into hypertables and creates indexes.
 
-Large offsets may increase the cost of historical position queries. Changes to fast report processing may also affect event query performance.
+Large offsets or changes to fast report processing may increase query costs. If performance testing reveals inefficiencies, additional indexes or a migration may be needed. These changes are outside the CIS and may not be identified through Java reference searches, making them a possible DIS.
 
-Additional indexing or a new schema migration may be required if performance testing identifies inefficiencies.
-
-This is a possible DIS because the additional indexing or migration changes are not included in the current CIS. Static Java reference searches do not directly identify all database performance dependencies.
-
-`DatabaseStorage.formatOrder()` generates different pagination SQL syntax for Microsoft SQL Server and other databases (`DatabaseStorage.java:370–395`). Cross-database regression testing is included under C13. Therefore, DatabaseStorage is already in the CIS and is not a DIS.
+`DatabaseStorage.formatOrder()` uses different pagination syntax for SQL Server and other databases (`DatabaseStorage.java:370–395`). C13 already covers cross-database testing, so DatabaseStorage is not a DIS.
 
 The FPIS and DIS remain unconfirmed until implementation and testing are completed.
 
@@ -353,7 +313,7 @@ The FPIS and DIS remain unconfirmed until implementation and testing are complet
 | Existing files to modify                 | 15 files (estimated)          |
 | Maximum identified ripple level          | Level 2                       |
 
-The counts refer to analysis IDs, not unique classes or files. Some entries group related methods or components, and several entries refer to the same source file. The retest-only count excludes testing of modified components. The estimates assume the signature changes and storage support described in B3.
+Counts refer to analysis IDs, not unique classes or files. Several IDs share a file or group related components. Retest-only excludes testing of modified components. Estimates follow the design assumptions in B3.
 
 ### Effort estimation
 
@@ -366,13 +326,13 @@ The counts refer to analysis IDs, not unique classes or files. Some entries grou
 | Update API documentation and verify changes  | 1–2 hours                         |
 | **Total**                                    | **16–24 hours (2–3 person-days)** |
 
-The estimate assumes eight working hours per person-day. Additional effort may be required if the selected pagination contract requires changes to storage ordering, filtering or database performance.
+One person-day equals eight working hours. Storage ordering, filtering or performance changes may increase the estimate.
 
 ### Risk assessment
 
 **Risk level: Medium.**
 
-Existing storage pagination support reduces implementation complexity under the positive-limit assumption. However, the affected methods are shared by several components and fast report pagination must preserve report accuracy.
+Existing storage support reduces implementation effort under the positive-limit assumption. Shared methods and fast report accuracy remain the main concerns.
 
 | Risk                   | Description                                                                                               |
 | ---------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -403,4 +363,4 @@ Existing storage pagination support reduces implementation complexity under the 
 | Git History                                    | Identifies historical co-changes related to position limits and report generation.             | Previous co-changes do not guarantee current impacts.                        |
 | AI Coding Assistant (ChatGPT)                  | Clarifies technical findings, cross-checks dependencies and generates the ripple effect graph. | Findings may be inaccurate and require independent source-code verification. |
 
-The estimates are based on the proposed implementation and verified dependencies. Actual effort and impacts can only be confirmed during implementation and testing.
+Actual effort and impacts can only be confirmed during implementation and testing.
