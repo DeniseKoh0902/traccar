@@ -1,0 +1,20 @@
+$ grep -rnE "isPasswordValid|Hashing\.|getHashedPassword|getSalt\(" src/main/java
+src/main/java/org/traccar/api/BaseObjectResource.java:125:            if (user.getHashedPassword() != null) {
+src/main/java/org/traccar/api/security/LoginService.java:136:                    || !forceLdap && user.isPasswordValid(password)) {
+src/main/java/org/traccar/helper/Hashing.java:61:        public String getSalt() {
+src/main/java/org/traccar/model/User.java:273:            Hashing.HashingResult hashingResult = Hashing.createHash(password);
+src/main/java/org/traccar/model/User.java:275:            salt = hashingResult.getSalt();
+src/main/java/org/traccar/model/User.java:283:    public String getHashedPassword() {
+src/main/java/org/traccar/model/User.java:296:    public String getSalt() {
+src/main/java/org/traccar/model/User.java:305:    public boolean isPasswordValid(String password) {
+src/main/java/org/traccar/model/User.java:306:        return Hashing.validatePassword(password, hashedPassword, salt);
+
+$ grep -rn "loginService.login(" src/main/java
+src/main/java/org/traccar/api/AsyncSocketServlet.java:66:                    userId = loginService.login(token).getUser().getId();
+src/main/java/org/traccar/api/MediaFilter.java:69:            LoginResult loginResult = loginService.login((HttpServletRequest) request);
+src/main/java/org/traccar/api/resource/SessionResource.java:84:                loginResult = loginService.login(token);
+src/main/java/org/traccar/api/resource/SessionResource.java:125:            loginResult = loginService.login(email, password, code);
+src/main/java/org/traccar/api/security/SecurityRequestFilter.java:70:                    LoginResult loginResult = loginService.login(auth[0], auth[1]);
+src/main/java/org/traccar/api/security/SecurityRequestFilter.java:83:                LoginResult loginResult = loginService.login(request);
+src/main/java/org/traccar/database/OpenIdProvider.java:192:        User user = loginService.login(
+src/main/java/org/traccar/web/McpAuthFilter.java:60:            var loginResult = loginService.login(parts[1].trim());
