@@ -47,15 +47,15 @@ The CR addresses the reported behaviour where clients receive results without th
 
 ## A3. Define the impact sets
 
-| Impact Set                           | Definition                                                                  | For this CR                                                                                                                      |
-| ------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **SIS – Starting Impact Set**        | Components initially identified as affected by the CR.                      | PositionResource, PositionUtil, ReportResource, TripsReportProvider, StopsReportProvider, ReportUtils and openapi.yaml (see B1). |
-| **CIS – Candidate Impact Set**       | Components predicted to be affected, including the SIS.                     | All entries in B3, including report/export providers, storage and CacheManager.                                                  |
-| **AIS – Actual Impact Set**          | Components actually changed during CR implementation.                       | Not yet confirmed; expected to include the SIS and affected dependencies.                                                        |
-| **FPIS – False Positive Impact Set** | Components predicted to be impacted but not actually impacted by the CR.    | Likely: AsyncSocket and DevicesReportProvider, which use an unaffected PositionUtil method.                                      |
-| **DIS – Discovered Impact Set**      | Components outside the CIS discovered to be impacted during implementation. | Possible database indexing or migration changes (see B4).                                                                        |
+| **Impact Set** | **Definition** | **For this CR** |
+| --- | --- | --- |
+| **SIS – Starting Impact Set** | Components initially identified as affected by the CR. | `PositionResource`, `PositionUtil`, `ReportResource`, `TripsReportProvider`, `StopsReportProvider`, `ReportUtils` and `openapi.yaml` (S1–S7 in B1). |
+| **CIS – Candidate Impact Set** | Components predicted to be affected, including the SIS. | All 29 entries in B3 (S1–S7 and C1–C22), including report and export providers, storage components and `CacheManager`. |
+| **AIS – Actual Impact Set** | Components actually changed during CR implementation. | Expected: `PositionResource`, `PositionUtil`, `ReportResource`, `TripsReportProvider`, `StopsReportProvider`, `ReportUtils`, `openapi.yaml`, `RouteReportProvider`, `CsvExportProvider`, `GpxExportProvider`, `KmlExportProvider`, `SummaryReportProvider`, `CombinedReportProvider`, `ExcelExportTest` and `ReportUtilsTest`. These represent 18 analysis entries (S1–S7 and C1–C11) across 15 existing files, based on the proposed design in B3 and the estimation in B5. |
+| **FPIS – False Positive Impact Set** | Components predicted to be impacted but not actually impacted by the CR. | Likely: `AsyncSocket` and `DevicesReportProvider` (C19–C20), which call the unaffected `PositionUtil.getLatestPositions()` method. |
+| **DIS – Discovered Impact Set** | Components outside the CIS discovered to be impacted during implementation. | Possible database indexing or Liquibase schema migration changes if performance testing reveals inefficiencies (see B4 and the existing migration in `schema/changelog-6.8.0.xml`). |
 
-AIS, FPIS and DIS remain unconfirmed until implementation.
+The expected AIS is based on the proposed design and dependency analysis. The actual AIS, FPIS and DIS remain unconfirmed until implementation and testing.
 
 ## A4. Traceability vs dependency analysis
 
